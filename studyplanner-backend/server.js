@@ -12,7 +12,7 @@ app.use(cors());
 app.use(express.json());
 
 // MongoDB Connection
-mongoose.connect("mongodb+srv://vidyabadvelu19_db_user:t8QVjofvh51HhAup@cluster0.in8mcwg.mongodb.net/SmartStudyPlannerDB")
+mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("MongoDB Atlas Connected Successfully"))
     .catch(err => console.log("MongoDB Error:", err.message));
 
