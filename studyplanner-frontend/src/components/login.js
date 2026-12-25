@@ -6,11 +6,14 @@ import { validateLogin } from "./formvalidation";
 
 function Login() {
   const navigate = useNavigate();
+
   const [form, setForm] = useState({
     email: "",
     password: ""
   });
+
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,12 +23,16 @@ function Login() {
     e.preventDefault();
 
     const message = validateLogin(form);
+
     if (message) {
       setError(message);
       return;
     }
 
     try {
+      setLoading(true);
+      setError("");
+
       const response = await API.post("/auth/login", form);
 
       localStorage.setItem("token", response.data.token);
@@ -33,14 +40,17 @@ function Login() {
 
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed");
+      setError(err.response?.data?.message || "Login failed. Try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <div className="auth-icon">🌸</div>
+        <div className="auth-icon">📚</div>
+
         <h1>Welcome Back!</h1>
         <p className="subtitle">Continue your study journey.</p>
 
@@ -65,8 +75,8 @@ function Login() {
 
           {error && <p className="error">{error}</p>}
 
-          <button type="submit" className="main-button">
-            Login
+          <button className="auth-button" type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 

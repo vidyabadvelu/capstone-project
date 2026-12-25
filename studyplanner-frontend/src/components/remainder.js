@@ -3,54 +3,48 @@ import React, { useEffect, useState } from "react";
 import API from "../services/api";
 
 function Remainder() {
-  const [reminders, setReminders] = useState([]);
-  const [error, setError] = useState("");
+  const [sessions, setSessions] = useState([]);
 
   useEffect(() => {
-    const getReminders = async () => {
+    const loadReminders = async () => {
       try {
-        const response = await API.get("/reminders");
-        const result = response.data;
+        const response = await API.get("/sessions");
+        const data = response.data;
 
-        setReminders(
-          Array.isArray(result) ? result : result.reminders || []
-        );
-      } catch (err) {
-        setError("Unable to load reminders.");
+        const list = Array.isArray(data) ? data : data.sessions || [];
+        setSessions(list);
+      } catch (error) {
+        console.log("Unable to load reminders");
       }
     };
 
-    getReminders();
+    loadReminders();
   }, []);
+
+  const reminders = sessions.filter(
+    (item) => item.reminderTime && item.status !== "Completed"
+  );
 
   return (
     <div className="content-card">
-      <h2>🔔 My Reminders</h2>
-      <p className="subtitle">Your upcoming study plans.</p>
+      <h2>⏰ Study Reminders</h2>
+      <p className="subtitle">Your upcoming study reminders.</p>
 
-      {error && <p className="error">{error}</p>}
-
-      {!error && reminders.length === 0 && (
+      {reminders.length === 0 ? (
         <p className="empty-message">No reminders available.</p>
-      )}
-
-      {reminders.map((item) => (
-        <div className="reminder-item" key={item._id}>
-          <div>
-            <h3>{item.subject || "Study Session"}</h3>
-            <p>{item.topic || ""}</p>
-            <p>
-              {item.studyDate
-                ? new Date(item.studyDate).toLocaleDateString()
-                : ""}
-            </p>
+      ) : (
+        reminders.map((item) => (
+          <div className="session-item" key={item._id}>
+            <div>
+              <h3>{item.subject}</h3>
+              <p>{item.topic}</p>
+              <p>
+                {new Date(item.reminderTime).toLocaleString()}
+              </p>
+            </div>
           </div>
-
-          <span className="reminder-time">
-            {item.reminderTime || "Time not set"}
-          </span>
-        </div>
-      ))}
+        ))
+      )}
     </div>
   );
 }

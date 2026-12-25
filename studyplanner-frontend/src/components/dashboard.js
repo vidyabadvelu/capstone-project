@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
 import StudySession from "./study-session";
@@ -9,22 +9,21 @@ function Dashboard() {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
   const [error, setError] = useState("");
+  const [editSession, setEditSession] = useState(null);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  const loadSessions = async () => {
+  const loadSessions = useCallback(async () => {
     try {
       const response = await API.get("/sessions");
+      const data = response.data;
 
-      const result = response.data;
-      setSessions(
-        Array.isArray(result) ? result : result.sessions || []
-      );
+      setSessions(Array.isArray(data) ? data : data.sessions || []);
       setError("");
     } catch (err) {
       setError("Unable to load study sessions.");
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!localStorage.getItem("token")) {
@@ -33,14 +32,14 @@ function Dashboard() {
     }
 
     loadSessions();
-  }, []);
+  }, [navigate, loadSessions]);
 
   const deleteSession = async (id) => {
     if (!window.confirm("Do you want to delete this session?")) return;
 
     try {
-      await API.delete(`/sessions/${id}`);
-      loadSessions();
+      await API.delete("/sessions/" + id);
+      await loadSessions();
     } catch (err) {
       setError("Unable to delete session.");
     }
@@ -66,12 +65,9 @@ function Dashboard() {
     <div className="dashboard">
       <nav className="dashboard-nav">
         <h2>📚 StudySpace</h2>
-
         <div>
           <Link to="/dashboard">Home</Link>
-          <button className="logout-button" onClick={logout}>
-            Logout
-          </button>
+          <button className="logout-button" onClick={logout}>Logout</button>
         </div>
       </nav>
 
@@ -109,7 +105,10 @@ function Dashboard() {
           </div>
         </div>
 
-        <StudySession onAdded={loadSessions} />
+        <StudySession
+          onAdded={loadSessions}
+          editSession={editSession}
+        />
 
         <div className="content-card">
           <h2>📖 My Study Sessions</h2>
@@ -133,18 +132,27 @@ function Dashboard() {
                   {" · "}
                   {item.duration} minutes
                 </p>
-
-                <span className="status">
-                  {item.status || "Pending"}
-                </span>
+                <span className="status">{item.status || "Pending"}</span>
               </div>
 
-              <button
-                className="delete-button"
-                onClick={() => deleteSession(item._id)}
-              >
-                Delete
-              </button>
+              <div>
+                <button
+                  className="main-button"
+                  onClick={() => {
+                    setEditSession(item);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  Update
+                </button>
+
+                <button
+                  className="delete-button"
+                  onClick={() => deleteSession(item._id)}
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           ))}
         </div>

@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import API from "../services/api";
-import { validateSession } from "./formvalidation";
 
-function StudySession({ onAdded }) {
+import React, { useEffect, useState } from "react";
+import API from "../services/api";
+
+function StudySession({ onAdded, editSession }) {
   const [form, setForm] = useState({
     subject: "",
     topic: "",
@@ -14,46 +14,54 @@ function StudySession({ onAdded }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  useEffect(() => {
+    if (editSession) {
+      setForm({
+        subject: editSession.subject || "",
+        topic: editSession.topic || "",
+        studyDate: editSession.studyDate
+          ? new Date(editSession.studyDate).toISOString().split("T")[0]
+          : "",
+        duration: editSession.duration || "",
+        reminderTime: editSession.reminderTime
+          ? new Date(editSession.reminderTime).toTimeString().slice(0, 5)
+          : ""
+      });
+    }
+  }, [editSession]);
+
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({
-      ...prev,
-      [name]: value
-    }));
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setSuccess("");
 
-    const message = validateSession(form);
-
-    if (message) {
-      setError(message);
-      setSuccess("");
+    if (!form.subject.trim() || !form.studyDate || !form.duration) {
+      setError("Please fill all required fields.");
       return;
     }
 
     try {
-      const reminderDate = form.reminderTime
-        ? new Date(
-            `${form.studyDate}T${form.reminderTime}:00`
-          ).toISOString()
-        : null;
-
-      const sessionData = {
-        subject: form.subject.trim(),
-        topic: form.topic.trim(),
-        studyDate: new Date(
-          `${form.studyDate}T00:00:00`
-        ).toISOString(),
+      const data = {
+        subject: form.subject,
+        topic: form.topic,
+        studyDate: new Date(form.studyDate + "T00:00:00").toISOString(),
         duration: Number(form.duration),
-        reminderTime: reminderDate
+        reminderTime: form.reminderTime
+          ? new Date(form.studyDate + "T" + form.reminderTime + ":00").toISOString()
+          : null
       };
 
-      await API.post("/sessions", sessionData);
-
-      setError("");
-      setSuccess("Study session added successfully!");
+      if (editSession) {
+        await API.put("/sessions/" + editSession._id, data);
+        setSuccess("Study session updated successfully!");
+      } else {
+        await API.post("/sessions", data);
+        setSuccess("Study session added successfully!");
+      }
 
       setForm({
         subject: "",
@@ -64,29 +72,23 @@ function StudySession({ onAdded }) {
       });
 
       if (onAdded) {
-        onAdded();
+        await onAdded();
       }
     } catch (err) {
-      console.error("Study session error:", err);
-
-      setError(
-        err.response?.data?.message ||
-        "Unable to save study session. Please try again."
-      );
+      setError(err.response?.data?.message || "Unable to save study session.");
     }
   };
 
   return (
-    <div className="content-card">
-      <h2>➕ Add Study Session</h2>
-      <p className="subtitle">Plan your learning time.</p>
+    <div className="session-form">
+      <h2>{editSession ? "✏️ Update Study Session" : "➕ Add Study Session"}</h2>
 
-      <form className="session-form" onSubmit={handleSubmit}>
-        <label>Subject</label>
+      <form onSubmit={handleSubmit}>
+        <label>Subject *</label>
         <input
           type="text"
           name="subject"
-          placeholder="Example: Computer Networks"
+          placeholder="Enter subject"
           value={form.subject}
           onChange={handleChange}
           required
@@ -99,10 +101,9 @@ function StudySession({ onAdded }) {
           placeholder="Enter topic"
           value={form.topic}
           onChange={handleChange}
-          required
         />
 
-        <label>Study Date</label>
+        <label>Study Date *</label>
         <input
           type="date"
           name="studyDate"
@@ -111,12 +112,12 @@ function StudySession({ onAdded }) {
           required
         />
 
-        <label>Duration (minutes)</label>
+        <label>Duration (minutes) *</label>
         <input
           type="number"
           name="duration"
           min="1"
-          placeholder="Example: 60"
+          placeholder="Enter duration"
           value={form.duration}
           onChange={handleChange}
           required
@@ -134,7 +135,7 @@ function StudySession({ onAdded }) {
         {success && <p className="success">{success}</p>}
 
         <button type="submit" className="main-button">
-          Save Study Session
+          {editSession ? "Update Session" : "Add Session"}
         </button>
       </form>
     </div>

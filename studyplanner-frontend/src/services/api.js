@@ -1,7 +1,8 @@
+
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: " https://smart-study-planner-81qt.onrender.com"
+  baseURL: "https://smart-study-planner-81qt.onrender.com/api"
 });
 
 API.interceptors.request.use((config) => {

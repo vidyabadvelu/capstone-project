@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
 import { validateRegister } from "./formvalidation";
+
 function Register() {
   const navigate = useNavigate();
 
@@ -15,6 +16,7 @@ function Register() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -22,31 +24,20 @@ function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
 
-    if (!form.name.trim()) {
-      setError("Please enter your name");
-      return;
-    }
+    const message = validateRegister(form);
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      setError("Please enter a valid email");
-      return;
-    }
-
-    if (form.password.length < 6) {
-      setError("Password must contain at least 6 characters");
-      return;
-    }
-
-    if (form.password !== form.confirmPassword) {
-      setError("Passwords do not match");
+    if (message) {
+      setError(message);
       return;
     }
 
     try {
-      const response = await API.post("/auth/register", {
+      setLoading(true);
+      setError("");
+      setSuccess("");
+
+      await API.post("/auth/register", {
         name: form.name,
         email: form.email,
         password: form.password
@@ -54,21 +45,25 @@ function Register() {
 
       setSuccess("Registration successful! Please login.");
 
-      setTimeout(() => navigate("/"), 1200);
+      setTimeout(() => {
+        navigate("/");
+      }, 1200);
     } catch (err) {
       setError(
         err.response?.data?.message || "Registration failed. Try again."
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <div className="auth-icon">📚</div>
+        <div className="auth-icon">🌸</div>
 
         <h1>Create Account</h1>
-        <p className="subtitle">Start planning your study journey!</p>
+        <p className="subtitle">Start your study journey!</p>
 
         <form onSubmit={handleSubmit}>
           <label>Full Name</label>
@@ -110,8 +105,8 @@ function Register() {
           {error && <p className="error">{error}</p>}
           {success && <p className="success">{success}</p>}
 
-          <button type="submit" className="auth-button">
-            Create Account
+          <button className="auth-button" type="submit" disabled={loading}>
+            {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 
